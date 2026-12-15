@@ -9,11 +9,10 @@
 
 从零实现的纯标准 **C++17 软光栅渲染器**（零第三方库、零 OpenGL）与分关数值验收工作流：从 Bresenham 线段（L0）逐步推进至双趟正交阴影贴图（L5），将 `african_head.obj` 渲染为 TGA 成图，每关内置确定性数值门禁与退出码校验。
 
-## 渲染效果展示（待补充截图）
-
-> **建议补充的渲染成品截图清单（`docs/renders/`）**：
-> - [ ] `progression-grid.png`：L0 线框 → L1 面光照 → L2 纹理 + z-buffer → L3 切线空间法线贴图 → L4 Phong 高光 → L5 阴影贴图六联拼图
-> - [ ] `l5-shadowmap-pair.png`：光源正交深度图（`lesson5_shadowmap.tga`）与最终成图（`lesson5_shadow.tga`）左右对比图
+<!-- 渲染效果展示 — 建议补充的渲染成品截图清单（docs/renders/）：
+- [ ] progression-grid.png：L0 线框 → L1 面光照 → L2 纹理 + z-buffer → L3 切线空间法线贴图 → L4 Phong 高光 → L5 阴影贴图六联拼图
+- [ ] l5-shadowmap-pair.png：光源正交深度图（`lesson5_shadowmap.tga`）与最终成图（`lesson5_shadow.tga`）左右对比图
+-->
 
 ## 核心痛点与特性
 

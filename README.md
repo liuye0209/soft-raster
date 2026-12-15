@@ -9,11 +9,10 @@ English | [简体中文](./README.zh-CN.md)
 
 A from-scratch **C++17 software rasterizer** (zero external libraries, zero OpenGL) and stage-gated learning workflow that renders `african_head.obj` from Bresenham wireframes (L0) to two-pass shadow mapping (L5) with deterministic numerical acceptance gates at every stage.
 
-## Render Showcase (Placeholder)
-
-> **Recommended Screenshots to Add (`docs/renders/`)**:
-> - [ ] `progression-grid.png`: Side-by-side 6-panel composite showing `L0` wireframe → `L1` flat shading → `L2` textured z-buffer → `L3` tangent-space normal map → `L4` Phong specular → `L5` final shadow-mapped head
-> - [ ] `l5-shadowmap-pair.png`: Side-by-side comparison of the orthographic light-pass depth buffer (`lesson5_shadowmap.tga`) and final shaded output (`lesson5_shadow.tga`)
+<!-- Render Showcase — Recommended Screenshots to Add (docs/renders/):
+- [ ] progression-grid.png: Side-by-side 6-panel composite showing `L0` wireframe → `L1` flat shading → `L2` textured z-buffer → `L3` tangent-space normal map → `L4` Phong specular → `L5` final shadow-mapped head
+- [ ] l5-shadowmap-pair.png: Side-by-side comparison of the orthographic light-pass depth buffer (`lesson5_shadowmap.tga`) and final shaded output (`lesson5_shadow.tga`)
+-->
 
 ## Why & Key Features
 
