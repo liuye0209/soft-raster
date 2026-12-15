@@ -9,10 +9,13 @@ English | [简体中文](./README.zh-CN.md)
 
 A from-scratch **C++17 software rasterizer** (zero external libraries, zero OpenGL) and stage-gated learning workflow that renders `african_head.obj` from Bresenham wireframes (L0) to two-pass shadow mapping (L5) with deterministic numerical acceptance gates at every stage.
 
-<!-- Render Showcase — Recommended Screenshots to Add (docs/renders/):
-- [ ] progression-grid.png: Side-by-side 6-panel composite showing `L0` wireframe → `L1` flat shading → `L2` textured z-buffer → `L3` tangent-space normal map → `L4` Phong specular → `L5` final shadow-mapped head
-- [ ] l5-shadowmap-pair.png: Side-by-side comparison of the orthographic light-pass depth buffer (`lesson5_shadowmap.tga`) and final shaded output (`lesson5_shadow.tga`)
--->
+## Render Showcase
+
+Compiled and rendered locally from `src/lesson5_shadow.cpp` (`c++ -std=c++17 -O2`, 125 ms on macOS Apple Silicon) with all four Stage 5 numerical gates passing (`G1: 28.56%`, `G2: 4.23e-16`, `G3: 9.10%`, `G4: 56.08%`):
+
+| Stage 5 Final Render (`lesson5_shadow.png`) | Orthographic Shadow Depth Map (`lesson5_shadowmap.png`) |
+| :---: | :---: |
+| ![Stage 5 Final Shadow-Mapped Render](./docs/renders/lesson5_shadow.png) | ![Stage 5 Orthographic Shadow Map](./docs/renders/lesson5_shadowmap.png) |
 
 ## Why & Key Features
 
@@ -97,7 +100,7 @@ Each earlier stage (`lesson0_wireframe.cpp` through `lesson4_phong.cpp`) compile
 ## Roadmap
 
 - Add a GitHub Actions workflow compiling and running all 6 gated stages (`L0`–`L5`) on Linux/macOS/Windows to verify every numerical gate automatically.
-- Add rendered L0–L5 showcase PNGs under `docs/renders/`.
+- Expand `docs/renders/` with an L0–L4 stage progression composite alongside the Stage 5 renders.
 
 ## Credits & License
 

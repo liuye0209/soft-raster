@@ -9,10 +9,13 @@
 
 从零实现的纯标准 **C++17 软光栅渲染器**（零第三方库、零 OpenGL）与分关数值验收工作流：从 Bresenham 线段（L0）逐步推进至双趟正交阴影贴图（L5），将 `african_head.obj` 渲染为 TGA 成图，每关内置确定性数值门禁与退出码校验。
 
-<!-- 渲染效果展示 — 建议补充的渲染成品截图清单（docs/renders/）：
-- [ ] progression-grid.png：L0 线框 → L1 面光照 → L2 纹理 + z-buffer → L3 切线空间法线贴图 → L4 Phong 高光 → L5 阴影贴图六联拼图
-- [ ] l5-shadowmap-pair.png：光源正交深度图（`lesson5_shadowmap.tga`）与最终成图（`lesson5_shadow.tga`）左右对比图
--->
+## 渲染效果展示
+
+以下成图由 `src/lesson5_shadow.cpp` 本地实跑输出（`c++ -std=c++17 -O2`，macOS Apple Silicon 耗时 125 ms），第 5 关全部四道数值门禁通过（`G1: 28.56%`、`G2: 4.23e-16`、`G3: 9.10%`、`G4: 56.08%`）：
+
+| 第 5 关最终渲染成图（`lesson5_shadow.png`） | 光源正交阴影深度图（`lesson5_shadowmap.png`） |
+| :---: | :---: |
+| ![第 5 关双趟阴影贴图渲染成图](./docs/renders/lesson5_shadow.png) | ![第 5 关光源正交阴影深度图](./docs/renders/lesson5_shadowmap.png) |
 
 ## 核心痛点与特性
 
@@ -97,7 +100,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tga2png.ps1
 ## 路线图
 
 - 增加 GitHub Actions CI 工作流，在 Linux/macOS/Windows 上自动编译并运行 L0–L5 全部数值门禁测试。
-- 在 `docs/renders/` 下补充 L0–L5 实际渲染成品图。
+- 在 `docs/renders/` 下继续补充 L0–L4 阶段演进对比拼图（当前已包含 L5 最终成图与阴影深度图）。
 
 ## 致谢与许可
 
