@@ -1,54 +1,106 @@
-# soft-raster（软光栅六关）
+English | [简体中文](./README.zh-CN.md)
 
-> 面向「从零实现 C++ 软光栅化」的教学级 Agent Skill：Bresenham 线段 → 重心坐标三角形与面光照 → uv 纹理 + z-buffer → 切线空间法线贴图 → Phong 高光 → 阴影贴图，纯标准 C++、零第三方库、零 OpenGL，最终渲染 `african_head.obj` 成 TGA。
+# soft-raster
 
-本技能是一份**内含可编译实现的完整工作流**：`SKILL.md` 注入方法论与验收门禁，`src/` 提供 4 个共享头 + 6 个关卡程序（每关独立 .cpp、自带数字门禁、全绿返回 0），`assets/` 打包渲染所需全部资产。Agent 既可按关卡逐关对照检查，也可只读 SKILL.md 的 Common Mistakes 把自己的光栅器救活。
+[![Language: C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?style=flat-square&logo=cplusplus&logoColor=white)](#quick-start)
+[![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero_(No_OpenGL)-16A34A?style=flat-square)](#architecture--engineering-decisions)
+[![Stages: L0–L5](https://img.shields.io/badge/Stages-L0_to_L5_Gated-0F172A?style=flat-square)](#stage-progression--numerical-gates)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](./LICENSE)
+
+A from-scratch **C++17 software rasterizer** (zero external libraries, zero OpenGL) and stage-gated learning workflow that renders `african_head.obj` from Bresenham wireframes (L0) to two-pass shadow mapping (L5) with deterministic numerical acceptance gates at every stage.
+
+## Render Showcase (Placeholder)
+
+> **Recommended Screenshots to Add (`docs/renders/`)**:
+> - [ ] `progression-grid.png`: Side-by-side 6-panel composite showing `L0` wireframe → `L1` flat shading → `L2` textured z-buffer → `L3` tangent-space normal map → `L4` Phong specular → `L5` final shadow-mapped head
+> - [ ] `l5-shadowmap-pair.png`: Side-by-side comparison of the orthographic light-pass depth buffer (`lesson5_shadowmap.tga`) and final shaded output (`lesson5_shadow.tga`)
+
+## Why & Key Features
+
+When implementing a software rasterizer from scratch, the hardest failure mode is **compounded bugs stacked into one broken frame**—inverted backface culling, flipped UV coordinates, broken perspective division, faceted per-face tangents, clamped specular math, and arbitrary shadow bias colliding simultaneously so visual inspection cannot isolate the root cause.
+
+- **Strict Stage-Gated Progression (`L0` → `L5`)**: Each stage is a standalone `.cpp` executable that prints deterministic quantitative metrics and exits with `0` only when all acceptance gates pass.
+- **Zero Dependencies & Pure Standard C++17**: Built solely on standard headers (`<algorithm>`, `<cmath>`, `<vector>`, `<cstdio>`, etc.) with custom math, OBJ loader, TGA I/O, and triangle rasterizer headers in `src/`.
+- **Diagnostic Helpers Included**: Ships dedicated debug programs (`debug_winding.cpp`, `debug_selfproj.cpp`, `debug_shadowwinding.cpp`, `debug_turntable.cpp`) and `SKILL.md` documenting common failure signatures and decisive diagnostics.
+- **Self-Contained Assets**: Includes `african_head.obj` and diffuse / tangent-space normal / specular TGA maps directly in `assets/`.
+
+### Stage Progression & Numerical Gates
+
+| Stage | Topic | Numerical Acceptance Gate |
+| :---: | :--- | :--- |
+| **L0** | Bresenham Line Rasterization | Complete head wireframe rendered to TGA |
+| **L1** | Triangle Rasterization & Flat Shading | Convex lit / concave dark; intentional mouth artifact demonstrating missing z-buffer |
+| **L2** | Barycentric Interpolation, Z-Buffer & UV Texturing | Canvas coverage `56.08%`, UV range within `[0.001, 0.999]` |
+| **L3** | Tangent-Space Normal Mapping | Per-fragment orthonormal TBN worst dot correlation `4.4e-16`; surface pore/scar detail visible |
+| **L4** | Phong Specular Lighting | Specular highlight (`spec > 0.5`) covers `0.0193%` (nose tip, collarbone, lips) |
+| **L5** | Two-Pass Orthographic Shadow Mapping | Shadow map fill `28.56%`; lit-face shadow share `9.10%` (`bias = 0.03`) |
+
+## Architecture & Engineering Decisions
+
+### Repository Layout
 
 ```text
 soft-raster/
-├── SKILL.md    # 技能本体：六关工作流 / 深度坐标约定 / 常见错误 / 判决性诊断
-├── README.md   # 本文件：面向人的项目说明与验收数据
-├── LICENSE     # MIT 许可证（版权署名 liuye0209）
-├── assets/     # african_head.obj + diffuse / nm_tangent / spec 贴图
-├── src/        # geometry.h  model.h  tga.h  raster.h  lesson0..5.cpp  tga2bmp.cpp  debug_*.cpp
-├── fetch-assets.ps1   # 资产下载（gh-proxy 回退 + 尺寸校验 + 重试）
-├── tga2png.ps1        # out/ 下 .bmp 批转 .png（供 agent 目视链路）
-└── out/        # 编译与输出目录（构建时生成）
+├── SKILL.md            # Stage workflow, coordinate conventions, common pitfalls, and diagnostics
+├── README.md           # Project overview and cross-platform build guide (EN)
+├── README.zh-CN.md     # Chinese documentation
+├── assets/             # african_head.obj + diffuse, tangent-normal, and specular TGA textures
+├── src/
+│   ├── geometry.h      # vec/mat algebra, lookat, perspective, orthographic transforms
+│   ├── model.h         # Wavefront OBJ mesh loader and normalization
+│   ├── tga.h           # Uncompressed / RLE TGA reader & writer
+│   ├── raster.h        # Shared triangle rasterizer, barycentric clipping & keep-max z-buffer
+│   ├── lesson0_wireframe.cpp ... lesson5_shadow.cpp
+│   ├── tga2bmp.cpp     # TGA-to-BMP converter utility
+│   └── debug_*.cpp     # Targeted winding, projection, and turntable diagnostic harnesses
+├── fetch-assets.ps1    # Optional Windows asset downloader with mirror fallback & size checks
+└── tga2png.ps1         # Optional Windows batch BMP-to-PNG helper
 ```
 
-## 1. 为什么用"关卡+门禁"学光栅
+### Key Graphics Pipeline Decisions
 
-从零写光栅器最致命的失败模式不是写不出代码，而是**六个 bug 叠在一张错误成图上**：明暗反转（剔除符号）+ 贴图倒置（uv 镜像）+ 浮肿（m[3][3] 清零）+ 碎面（逐面切线）+ 假高光（clamp 后的 n·l）+ 全脸阴影 acne（bias 瞎猜）同时发生，任何调试都无从下手。
+1. **Unified Depth Convention (`depth = 1 - z_ndc ∈ [0, 2]`, Larger = Closer)**: Right-handed OpenGL-style camera space paired with a **keep-max** z-buffer so both the main camera pass and the light-space shadow pass obey identical depth comparison semantics.
+2. **Explicit Backface Culling Sign Under Screen-Y Flip**: Because TGA screen coordinates flip `y`, front-facing triangles satisfy `area2 < 0` (`if (area2 >= 0) return;`), preventing silent inside-out lighting inversion.
+3. **Per-Vertex Tangent Accumulation + Per-Fragment Gram-Schmidt**: Computing tangents per face causes hard faceted seams; `lesson3`–`lesson5` accumulate unnormalized face tangents per vertex, normalize once, and re-orthogonalize against the interpolated smooth normal per fragment (`worst |dot| < 1e-9`).
+4. **Histogram-Calibrated Shadow Bias (`0.03`)**: Instead of guessing shadow bias, `lesson5_shadow.cpp` inspects the trimodal `(shadow_z - depth_light)` distribution across sun-facing fragments so `bias = 0.03` eliminates the `±0.006` quantization spike without detaching real occluders.
 
-本技能把这些坑拆进六个关卡，每关 carrying 全部前置知识、带显式验收门禁（打印数字 + 退出码）：
+## Quick Start
 
-| 关 | 主题 | 一句话验收 |
-|---|---|---|
-| L0 | Bresenham 线段 | 头像线框成图 |
-| L1 | 三角形 + 面法线光照 | 凸亮凹暗；嘴部黑块=无 zbuf 教学伪影 |
-| L2 | 重心坐标 + z-buffer + 纹理 | coverage 56.08% / uv∈[0.001,0.999] |
-| L3 | 切线空间法线贴图 | 逐片元 TBN 最差相关 4.4e-16；毛孔疤痕可见 |
-| L4 | Phong 高光 | spec>0.5 占比 0.0193%（鼻尖/锁骨/唇） |
-| L5 | 阴影贴图 | 影图 28.56%；向光面阴影占比 9.10%（bias=0.03） |
+### macOS / Linux (`clang++` or `g++`)
 
-**任何一步未验收，不进入下一步**——这是本库所有 bug 都被当场抓住的原因。
+```bash
+git clone https://github.com/liuye0209/soft-raster.git
+cd soft-raster
+mkdir -p out
 
-## 2. 30 秒跑通
+# Build & run Stage 5 (final shadow-mapped head; prints 4 acceptance gates)
+c++ -std=c++17 -O2 -Isrc src/lesson5_shadow.cpp -o out/lesson5
+./out/lesson5 assets out
+
+# Optional: convert TGA output to BMP for quick viewing
+c++ -std=c++17 -O2 -Isrc src/tga2bmp.cpp -o out/tga2bmp
+./out/tga2bmp out/lesson5_shadow.tga out/lesson5_shadow.bmp
 ```
+
+### Windows (MinGW `g++` + PowerShell)
+
+```powershell
+mkdir out -Force
 g++ -std=c++17 -O2 -Isrc src/lesson5_shadow.cpp -o out/lesson5.exe
-out/lesson5.exe assets out
-out/tga2bmp.exe out/lesson5_shadow.tga out/lesson5_shadow.bmp
+.\out\lesson5.exe assets out
+g++ -std=c++17 -O2 -Isrc src/tga2bmp.cpp -o out/tga2bmp.exe
+.\out\tga2bmp.exe out/lesson5_shadow.tga out/lesson5_shadow.bmp
 powershell -NoProfile -ExecutionPolicy Bypass -File tga2png.ps1
 ```
-（Windows + MinGW g++ 实测；每关独立编译，L5 会打印四道门禁并写 `lesson5_shadowmap.tga` 深度图 + `lesson5_shadow.tga` 成图。）
 
-## 3. 关键设计约定（详见 SKILL.md）
-- 深度：GL 右手相机、depth=1−z_ndc ∈[0,2]、**大=近**、zbuf keep-max
-- 面剔除：屏幕 y 翻转 → 正面 `area2<0` → `if (area2>=0) return;`
-- 贴图采样：`y=(1−v)*(h−1)`；法线贴图 R=+u / G=+v / B=+几何法线，`(c/255)*2−1`
-- 切线：逐顶点累积平均（逐面切线必碎面），逐片元先归一化平滑法线再 Gram-Schmidt
-- 阴影：光源正交深度趟 + 主趟 depth 比对；bias 用 delta 直方图三峰定值，不瞎调
+Each earlier stage (`lesson0_wireframe.cpp` through `lesson4_phong.cpp`) compiles and runs with the same command pattern (`-std=c++17 -O2 -Isrc`, arguments: `assets out`).
 
-## 4. 致谢与许可
-- 课程脉络与资产来自 [ssloy/tinyrenderer](https://github.com/ssloy/tinyrenderer)（本库资产文件与诊断思路在其之上做了全新实现与验收体系）
-- 本技能代码与文档以 MIT 协议发布（署名 liuye0209）
+## Roadmap
+
+- Add a GitHub Actions workflow compiling and running all 6 gated stages (`L0`–`L5`) on Linux/macOS/Windows to verify every numerical gate automatically.
+- Add rendered L0–L5 showcase PNGs under `docs/renders/`.
+
+## Credits & License
+
+- Course progression and model assets originate from [ssloy/tinyrenderer](https://github.com/ssloy/tinyrenderer), with an independent C++17 implementation, diagnostic utilities, and numerical gate suite built on top.
+- Licensed under the [MIT License](./LICENSE) (`Copyright (c) liuye0209`).
